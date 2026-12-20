@@ -60,6 +60,9 @@ npx pdf-diff original.pdf modified.pdf --fail-on-diff
 # Output as JSON for programmatic use
 npx pdf-diff original.pdf modified.pdf --format json
 
+# Align pages by text to account for insertions and deletions
+npx pdf-diff original.pdf modified.pdf --align-pages --report html --no-open
+
 # Interactive mode
 npx pdf-diff --interactive
 ```
@@ -75,6 +78,7 @@ npx pdf-diff --interactive
 | `--fail-on-diff` | Exit with code 1 if differences are found | - |
 | `-p, --pages <spec>` | Pages to compare (e.g., `1-3,5,7`) | All pages |
 | `-t, --threshold <float>` | Change percentage threshold for failure | - |
+| `--align-pages` | Estimate page matches using extracted text | off (positional) |
 | `-i, --interactive` | Interactive mode with guided prompts | - |
 
 ### Using the Web App
@@ -85,6 +89,20 @@ npx pdf-diff --interactive
 4. View comparison results instantly
 5. Switch between view modes as needed
 6. Export results to PDF if desired
+
+Page matching is positional by default. Select **Align pages by text** in the
+results or use `--align-pages` in the CLI to anchor unique pages with identical
+normalized text. Pages between anchors are paired in order; repeated, blank, and
+other unanchored pages and insertions/deletions are estimates. Image-only pages
+have no extracted text, and neither mode verifies images or visual layout. No
+OCR or external service is used.
+
+With `--align-pages`, `--pages` selects comparison rows (1-based), not original
+or modified page numbers. Aligned JSON adds `originalPage`, `modifiedPage`
+(null when absent), and `uncertain` to each row. Without the flag, output and
+page selection remain positional. The threshold remains the percentage of
+changed **words**, so a blank page insertion can count as a difference without
+raising that percentage; `--fail-on-diff` without a threshold detects it.
 
 ### Development
 
@@ -107,6 +125,9 @@ npm run preview
 
 # Run linter
 npm run lint
+
+# Run shared page alignment and CLI tests
+npm test
 ```
 
 ## 🛠️ Tech Stack

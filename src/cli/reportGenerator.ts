@@ -1,5 +1,12 @@
 import type { DiffPart, DiffStats, PageDiff } from './diffUtils.js';
 import type { PDFDocument } from './pdfUtils.js';
+import { pageMatchLabel } from '../utils/pageAlignment.js';
+
+function pageLabel(page: PageDiff): string {
+  return page.match
+    ? `${pageMatchLabel(page.match)}${page.match.uncertain ? ' (estimated)' : ''}`
+    : `Page ${page.pageNumber}`;
+}
 
 function escapeHtml(text: string): string {
   return text
@@ -305,6 +312,7 @@ export function generateHtmlReport(data: ReportData): string {
     </header>
     
     <section class="summary">
+      ${pageDiffs.some(p => p.match) ? '<p>Text alignment is estimated where indicated. Blank, image-only and visual content cannot be verified.</p>' : ''}
       <div class="files">
         <div class="file-card">
           <h3>Original File</h3>
@@ -343,7 +351,7 @@ export function generateHtmlReport(data: ReportData): string {
       <div class="page-chips">
         ${pageDiffs.map(p => `
           <a href="#page-${p.pageNumber}" class="page-chip ${p.hasChanges ? 'changed' : 'unchanged'}">
-            Page ${p.pageNumber}${p.hasChanges ? ' ✎' : ''}
+            ${escapeHtml(pageLabel(p))}${p.hasChanges ? ' ✎' : ''}
           </a>
         `).join('')}
       </div>
@@ -353,9 +361,9 @@ export function generateHtmlReport(data: ReportData): string {
       ${pageDiffs.map(pageDiff => `
         <div id="page-${pageDiff.pageNumber}" class="page-diff">
           <div class="page-header">
-            <h3>Page ${pageDiff.pageNumber}</h3>
+            <h3>${escapeHtml(pageLabel(pageDiff))}</h3>
             <span class="badge ${pageDiff.hasChanges ? 'changed' : 'unchanged'}">
-              ${pageDiff.hasChanges ? 'Changed' : 'Unchanged'}
+              ${pageDiff.hasChanges ? 'Changed' : pageDiff.match ? 'No text changes' : 'Unchanged'}
             </span>
           </div>
           <div class="diff-text">${renderDiffParts(pageDiff.parts)}</div>
@@ -393,6 +401,9 @@ export function generateTextOutput(data: ReportData): string {
   lines.push('');
   lines.push(`Original: ${originalDoc.name} (${originalDoc.totalPages} pages)`);
   lines.push(`Modified: ${modifiedDoc.name} (${modifiedDoc.totalPages} pages)`);
+  if (pageDiffs.some(p => p.match)) {
+    lines.push('Text alignment is estimated where indicated. Blank, image-only and visual content cannot be verified.');
+  }
   lines.push('');
   lines.push('─'.repeat(60));
   lines.push('                     STATISTICS');
@@ -409,8 +420,8 @@ export function generateTextOutput(data: ReportData): string {
   lines.push('─'.repeat(60));
   
   for (const page of pageDiffs) {
-    const status = page.hasChanges ? '✎ CHANGED' : '✓ OK';
-    lines.push(`  Page ${page.pageNumber}: ${status}`);
+    const status = page.hasChanges ? '✎ CHANGED' : page.match ? 'NO TEXT CHANGES' : '✓ OK';
+    lines.push(`  ${pageLabel(page)}: ${status}`);
   }
   
   lines.push('');
@@ -432,6 +443,7 @@ export function generateJsonOutput(data: ReportData): string {
     pages: data.pageDiffs.map(p => ({
       pageNumber: p.pageNumber,
       hasChanges: p.hasChanges,
+      ...(p.match ? { originalPage: p.match.originalPage, modifiedPage: p.match.modifiedPage, uncertain: p.match.uncertain } : {}),
     })),
   }, null, 2);
 }
@@ -443,11 +455,11 @@ export function generateJunitOutput(data: ReportData): string {
   
   const testcases = data.pageDiffs.map(page => {
     if (page.hasChanges) {
-      return `    <testcase name="Page ${page.pageNumber}" classname="pdf-diff">
-      <failure message="Page ${page.pageNumber} has differences">Changes detected on page ${page.pageNumber}</failure>
+      return `    <testcase name="${escapeHtml(pageLabel(page))}" classname="pdf-diff">
+      <failure message="${escapeHtml(pageLabel(page))} has differences">Changes detected on ${escapeHtml(pageLabel(page))}</failure>
     </testcase>`;
     }
-    return `    <testcase name="Page ${page.pageNumber}" classname="pdf-diff"/>`;
+    return `    <testcase name="${escapeHtml(pageLabel(page))}" classname="pdf-diff"/>`;
   }).join('\n');
   
   return `<?xml version="1.0" encoding="UTF-8"?>
