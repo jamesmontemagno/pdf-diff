@@ -8,6 +8,7 @@ import { input, confirm, select } from '@inquirer/prompts';
 
 import { extractTextFromPDFFile, parsePageSpec, type PDFDocument } from './pdfUtils.js';
 import { computeTextDiff, computeStats, combineStats, hasChanges, type PageDiff, type DiffStats } from './diffUtils.js';
+import { alignPages } from '../utils/pageAlignment.js';
 import { 
   generateHtmlReport, 
   generateTextOutput, 
@@ -27,6 +28,7 @@ interface CliOptions {
   pages?: string;
   threshold?: number;
   interactive: boolean;
+  alignPages: boolean;
 }
 
 async function interactiveMode(): Promise<{ originalPath: string; modifiedPath: string; options: Partial<CliOptions> }> {
@@ -151,7 +153,8 @@ async function comparePdfs(
   }
 
   // Determine which pages to compare
-  const maxPages = Math.max(originalDoc.totalPages, modifiedDoc.totalPages);
+  const matches = alignPages(originalDoc.pages, modifiedDoc.pages, options.alignPages);
+  const maxPages = matches.length;
   let pagesToCompare: number[];
   
   if (options.pages) {
@@ -170,8 +173,9 @@ async function comparePdfs(
   const allStats: DiffStats[] = [];
 
   for (const pageNum of pagesToCompare) {
-    const originalText = originalDoc.pages[pageNum - 1]?.text || '';
-    const modifiedText = modifiedDoc.pages[pageNum - 1]?.text || '';
+    const match = matches[pageNum - 1];
+    const originalText = originalDoc.pages[(match.originalPage ?? 0) - 1]?.text || '';
+    const modifiedText = modifiedDoc.pages[(match.modifiedPage ?? 0) - 1]?.text || '';
     const parts = computeTextDiff(originalText, modifiedText);
     const pageStats = computeStats(parts);
     allStats.push(pageStats);
@@ -179,7 +183,8 @@ async function comparePdfs(
     pageDiffs.push({
       pageNumber: pageNum,
       parts,
-      hasChanges: hasChanges(parts),
+      hasChanges: hasChanges(parts) || (options.alignPages && (match.originalPage === null || match.modifiedPage === null)),
+      ...(options.alignPages ? { match } : {}),
     });
   }
 
@@ -256,7 +261,7 @@ async function comparePdfs(
     console.log(chalk.yellow(`⚠️  ${changedCount} of ${pageDiffs.length} pages have differences`));
     console.log(chalk.yellow(`   ${overallStats.changePercentage.toFixed(1)}% of content changed`));
   } else {
-    console.log(chalk.green('✓ PDFs are identical'));
+    console.log(chalk.green(options.alignPages ? '✓ No text differences found (visual content not verified)' : '✓ PDFs are identical'));
   }
   console.log('');
 
@@ -280,6 +285,7 @@ async function main(): Promise<void> {
     .option('--fail-on-diff', 'Exit with code 1 if differences are found')
     .option('-p, --pages <spec>', 'Pages to compare (e.g., "1-3,5,7")')
     .option('-t, --threshold <float>', 'Change percentage threshold for failure', parseFloat)
+    .option('--align-pages', 'Align pages by unique extracted text instead of position')
     .option('-i, --interactive', 'Interactive mode with guided prompts')
     .addHelpText('after', `
 Examples:
@@ -287,6 +293,7 @@ Examples:
   $ npx pdf-diff original.pdf modified.pdf --report html --out ./my-report
   $ npx pdf-diff original.pdf modified.pdf --format json
   $ npx pdf-diff original.pdf modified.pdf --pages "1-5,10"
+  $ npx pdf-diff original.pdf modified.pdf --align-pages --report html --no-open
   $ npx pdf-diff original.pdf modified.pdf --fail-on-diff
   $ npx pdf-diff --interactive
 
@@ -320,6 +327,7 @@ For more information, visit: https://www.pdf-diff.com
       pages: opts.pages,
       threshold: opts.threshold,
       interactive: true,
+      alignPages: opts.alignPages || false,
     };
   } else {
     // Non-interactive mode
@@ -352,6 +360,7 @@ For more information, visit: https://www.pdf-diff.com
       pages: opts.pages,
       threshold: opts.threshold,
       interactive: false,
+      alignPages: opts.alignPages || false,
     };
   }
 

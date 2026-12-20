@@ -1,4 +1,5 @@
 import { diffWords, diffLines } from 'diff';
+import type { PageMatch } from '../utils/pageAlignment.js';
 
 export interface DiffPart {
   value: string;
@@ -10,6 +11,7 @@ export interface PageDiff {
   pageNumber: number;
   parts: DiffPart[];
   hasChanges: boolean;
+  match?: PageMatch;
 }
 
 export function computeTextDiff(oldText: string, newText: string): DiffPart[] {

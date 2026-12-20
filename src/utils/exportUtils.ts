@@ -3,10 +3,14 @@ import type { DiffPart } from './diffUtils';
 import type { PDFDocument } from './pdfUtils';
 import { computeTextDiff, computeStats, combineStats } from './diffUtils';
 import type { DiffStats } from './diffUtils';
+import { pageMatchLabel } from './pageAlignment';
+import type { PageMatch } from './pageAlignment';
 
 export function exportDiffToPDF(
   originalDoc: PDFDocument,
-  modifiedDoc: PDFDocument
+  modifiedDoc: PDFDocument,
+  matches: PageMatch[],
+  contentAligned: boolean
 ): void {
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -31,17 +35,18 @@ export function exportDiffToPDF(
   };
 
   // Compute stats for all pages
-  const maxPages = Math.max(originalDoc.totalPages, modifiedDoc.totalPages);
+  const maxPages = matches.length;
   const allStats: DiffStats[] = [];
-  const allDiffs: Array<{ page: number; parts: DiffPart[] }> = [];
+  const allDiffs: Array<{ page: number; match: PageMatch; parts: DiffPart[] }> = [];
 
   for (let i = 0; i < maxPages; i++) {
-    const originalText = originalDoc.pages[i]?.text || '';
-    const modifiedText = modifiedDoc.pages[i]?.text || '';
+    const match = matches[i];
+    const originalText = originalDoc.pages[(match.originalPage ?? 0) - 1]?.text || '';
+    const modifiedText = modifiedDoc.pages[(match.modifiedPage ?? 0) - 1]?.text || '';
     const parts = computeTextDiff(originalText, modifiedText);
     const pageStats = computeStats(parts);
     allStats.push(pageStats);
-    allDiffs.push({ page: i + 1, parts });
+    allDiffs.push({ page: i + 1, match, parts });
   }
 
   const combinedStats = combineStats(allStats);
@@ -59,6 +64,11 @@ export function exportDiffToPDF(
   yPosition += 6;
   doc.text(`Total Pages: ${maxPages}`, margin, yPosition);
   yPosition += 10;
+  if (contentAligned) {
+    const note = doc.splitTextToSize('Text alignment is estimated where indicated. Blank, image-only and visual content cannot be verified.', maxWidth);
+    doc.text(note, margin, yPosition);
+    yPosition += 6 * note.length;
+  }
 
   // File names
   doc.setFontSize(11);
@@ -116,11 +126,11 @@ export function exportDiffToPDF(
   // Diff content for all pages
   doc.setFontSize(14);
   
-  for (const { page, parts } of allDiffs) {
+  for (const { page, match, parts } of allDiffs) {
     checkPageBreak(20);
     
     doc.setTextColor(50, 50, 50);
-    doc.text(`Page ${page}`, margin, yPosition);
+    doc.text(contentAligned ? `${pageMatchLabel(match).replaceAll('—', '-')}${match.uncertain ? ' (estimated)' : ''}` : `Page ${page}`, margin, yPosition);
     yPosition += 8;
 
     doc.setFontSize(9);
@@ -172,7 +182,7 @@ export function exportDiffToPDF(
   }
 
   // Footer
-  const pageCount = (doc as any).internal.getNumberOfPages();
+  const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
     doc.setFontSize(8);
