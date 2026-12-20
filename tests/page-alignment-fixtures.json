@@ -1,0 +1,37 @@
+[
+  {
+    "name": "cover insertion",
+    "original": ["Alpha page", "Bravo page", "Charlie page"],
+    "modified": ["Cover page", "Alpha page", "Bravo page", "Charlie page"],
+    "pairs": [[null, 1], [1, 2], [2, 3], [3, 4]],
+    "changed": [true, false, false, false]
+  },
+  {
+    "name": "middle deletion",
+    "original": ["Alpha page", "Bravo page", "Charlie page"],
+    "modified": ["Alpha page", "Charlie page"],
+    "pairs": [[1, 1], [2, null], [3, 2]],
+    "changed": [false, true, false]
+  },
+  {
+    "name": "edited page",
+    "original": ["Alpha page", "Old text", "Charlie page"],
+    "modified": ["Alpha page", "New text", "Charlie page"],
+    "pairs": [[1, 1], [2, 2], [3, 3]],
+    "changed": [false, true, false]
+  },
+  {
+    "name": "repeated pages",
+    "original": ["Alpha page", "Repeat", "Repeat", "Charlie page"],
+    "modified": ["Alpha page", "Repeat", "Repeat", "Charlie page"],
+    "pairs": [[1, 1], [2, 2], [3, 3], [4, 4]],
+    "changed": [false, false, false, false]
+  },
+  {
+    "name": "blank page insertion",
+    "original": ["Alpha page", "Charlie page"],
+    "modified": ["Alpha page", "", "Charlie page"],
+    "pairs": [[1, 1], [null, 2], [2, 3]],
+    "changed": [false, true, false]
+  }
+]

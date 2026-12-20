@@ -534,6 +534,11 @@
       <h4>HTML report only</h4>
       <pre><code><span class="code-comment"># Generate only HTML report (faster)</span>
 <span class="code-command">npx</span> <span class="code-string">@jamesmontemagno/pdf-diff</span> a.pdf b.pdf <span class="code-flag">--report</span> html</code></pre>
+
+      <h4>Align pages by text</h4>
+      <pre><code><span class="code-command">npx</span> <span class="code-string">@jamesmontemagno/pdf-diff</span> a.pdf b.pdf <span class="code-flag">--align-pages</span> <span class="code-flag">--report</span> html <span class="code-flag">--no-open</span></code></pre>
+      <p>Unique normalized text anchors align pages; unanchored pairs and insertions/deletions are estimates. Blank or image-only pages and visual differences cannot be verified without OCR. Processing stays local.</p>
+      <p>With alignment, <code>--pages</code> selects 1-based comparison rows. JSON includes original and modified page numbers (or null) and an uncertainty flag. Thresholds still measure changed words, not changed page count.</p>
       
       <h4>Interactive mode</h4>
       <pre><code><span class="code-comment"># Launch guided prompts</span>
@@ -599,6 +604,11 @@
             <td><code>-t, --threshold &lt;float&gt;</code></td>
             <td>Change percentage threshold for failure</td>
             <td>-</td>
+          </tr>
+          <tr>
+            <td><code>--align-pages</code></td>
+            <td>Estimate page matches using extracted text instead of position</td>
+            <td>disabled</td>
           </tr>
           <tr>
             <td><code>-i, --interactive</code></td>

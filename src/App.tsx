@@ -53,6 +53,7 @@ function App() {
 
   const handleOriginalFile = useCallback(async (file: File) => {
     setOriginalFile(file);
+    setCurrentPage(1);
     setError(null);
     try {
       setIsProcessing(true);
@@ -67,6 +68,7 @@ function App() {
 
   const handleModifiedFile = useCallback(async (file: File) => {
     setModifiedFile(file);
+    setCurrentPage(1);
     setError(null);
     try {
       setIsProcessing(true);
@@ -111,6 +113,7 @@ function App() {
       // Set files
       setOriginalFile(originalFile);
       setModifiedFile(modifiedFile);
+      setCurrentPage(1);
       
       // Process PDFs
       const [originalDoc, modifiedDoc] = await Promise.all([
